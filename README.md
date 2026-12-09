@@ -1,4 +1,4 @@
-# NexaBank demo
+# NexaBank
 A visual fintech dashboard starter with React/Vite frontend, Express/TypeScript backend and MySQL schema, designed as a learning/portfolio project for an AWS three-tier deployment.
 
 ## Folder structure
