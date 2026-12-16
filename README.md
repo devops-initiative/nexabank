@@ -52,3 +52,23 @@ All routes except health/auth need `Authorization: Bearer <token>`; users only e
 
 ## Important security limitations
 This starter is a visual/demo scaffold. It is **not production banking software**. The API transfer endpoint currently has no authentication/authorization and uses a demo user ID, so don't expose it to the internet or use real funds. Before production-like use, add identity/auth (JWT or managed auth), authorization and ownership checks, idempotency, audit trail, transfer limits, rate limiting, validation, CSRF protections where relevant, secure secrets, proper transaction ledger design, reconciliation, tests, and security review. UI transfer modal currently simulates a transfer locally and isn't connected to the API.
+
+## Infrastructure CI/CD
+
+Terraform infrastructure is organized under `infra/environments/{dev,test,prod}` and shared modules are in `infra/modules`.
+
+- PR validation: `.github/workflows/terraform-ci.yml`
+- Controlled infrastructure deployment: `.github/workflows/terraform-cd.yml`
+- Deployment/recovery runbook: `infra/RECOVERY.md`
+- Cluster health validation: `scripts/validate-eks.sh`
+- Terraform state bootstrap: `scripts/bootstrap-state.sh`
+
+Bootstrap state storage before the first apply:
+
+```bash
+AWS_REGION=ap-south-1 scripts/bootstrap-state.sh dev
+AWS_REGION=ap-south-1 scripts/bootstrap-state.sh test
+AWS_REGION=ap-south-1 scripts/bootstrap-state.sh prod
+```
+
+Configure the GitHub `dev`, `test`, and `prod` environments with a reviewer, and create `AWS_GITHUB_OIDC_ROLE_ARN` in each environment. Deploy `infra/environments/prod/oidc` once and replace `OWNER/REPOSITORY` in its tfvars with the real repository. State and plans are encrypted/versioned, and production deployment uses the GitHub environment approval gate.
