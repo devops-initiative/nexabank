@@ -1,0 +1,213 @@
+
+name: Terraform Infrastructure Deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Select deployment environment"
+        required: true
+        type: choice
+        default: dev
+        options:
+          - dev
+          - test
+          - prod
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+# --------------------------------------------------
+# JOB 1: VPC DEPLOYMENT
+# --------------------------------------------------
+
+jobs:
+
+  vpc:
+    name: Deploy VPC - ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+
+    environment: ${{ inputs.environment }}
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: Terraform-VPC-${{ inputs.environment }}
+
+      - name: Verify AWS Identity
+        run: aws sts get-caller-identity
+
+      - name: Terraform Init
+        working-directory: infra/environments/${{ inputs.environment }}/vpc
+        run: terraform init -input=false
+
+      - name: Terraform Validate
+        working-directory: infra/environments/${{ inputs.environment }}/vpc
+        run: terraform validate -no-color
+
+      - name: Terraform Plan
+        working-directory: infra/environments/${{ inputs.environment }}/vpc
+        run: terraform plan -input=false -no-color -out=tfplan
+
+      - name: Terraform Apply
+        working-directory: infra/environments/${{ inputs.environment }}/vpc
+        run: terraform apply -input=false -auto-approve tfplan
+
+
+  # --------------------------------------------------
+  # JOB 2: ECR DEPLOYMENT
+  # --------------------------------------------------
+
+  ecr:
+    name: Deploy ECR - ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+
+    needs: vpc
+
+    environment: ${{ inputs.environment }}
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: Terraform-ECR-${{ inputs.environment }}
+
+      - name: Verify AWS Identity
+        run: aws sts get-caller-identity
+
+      - name: Terraform Init
+        working-directory: infra/environments/${{ inputs.environment }}/ecr
+        run: terraform init -input=false
+
+      - name: Terraform Validate
+        working-directory: infra/environments/${{ inputs.environment }}/ecr
+        run: terraform validate -no-color
+
+      - name: Terraform Plan
+        working-directory: infra/environments/${{ inputs.environment }}/ecr
+        run: terraform plan -input=false -no-color -out=tfplan
+
+      - name: Terraform Apply
+        working-directory: infra/environments/${{ inputs.environment }}/ecr
+        run: terraform apply -input=false -auto-approve tfplan
+
+
+  # --------------------------------------------------
+  # JOB 3: EKS DEPLOYMENT
+  # --------------------------------------------------
+
+  eks:
+    name: Deploy EKS - ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+
+    needs:
+      - vpc
+      - ecr
+
+    environment: ${{ inputs.environment }}
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: Terraform-EKS-${{ inputs.environment }}
+
+      - name: Verify AWS Identity
+        run: aws sts get-caller-identity
+
+      - name: Terraform Init
+        working-directory: infra/environments/${{ inputs.environment }}/eks
+        run: terraform init -input=false
+
+      - name: Terraform Validate
+        working-directory: infra/environments/${{ inputs.environment }}/eks
+        run: terraform validate -no-color
+
+      - name: Terraform Plan
+        working-directory: infra/environments/${{ inputs.environment }}/eks
+        run: terraform plan -input=false -no-color -out=tfplan
+
+      - name: Terraform Apply
+        working-directory: infra/environments/${{ inputs.environment }}/eks
+        run: terraform apply -input=false -auto-approve tfplan
+
+  # --------------------------------------------------
+  # JOB 4: DEPLOYMENT SUMMARY
+  # --------------------------------------------------
+
+  summary:
+    name: Deployment Summary
+    runs-on: ubuntu-latest
+
+    needs:
+      - vpc
+      - ecr
+      - eks
+
+    if: always()
+
+    steps:
+      - name: Publish Summary
+        env:
+          VPC_STATUS: ${{ needs.vpc.result }}
+          ECR_STATUS: ${{ needs.ecr.result }}
+          EKS_STATUS: ${{ needs.eks.result }}
+        run: |
+          {
+            echo "## Terraform Deployment Summary"
+            echo ""
+            echo "Environment: ${{ inputs.environment }}"
+            echo ""
+            echo "| Component | Status |"
+            echo "|-----------|--------|"
+            echo "| VPC | $VPC_STATUS |"
+            echo "| ECR | $ECR_STATUS |"
+            echo "| EKS | $EKS_STATUS |"
+          } >> "$GITHUB_STEP_SUMMARY"

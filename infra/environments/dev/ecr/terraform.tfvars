@@ -1,2 +1,2 @@
-repositories = [ "frontend" , "backend" ]
-environment = "dev"
+repositories = ["frontend", "backend"]
+environment  = "dev"

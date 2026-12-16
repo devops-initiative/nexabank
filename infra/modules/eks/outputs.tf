@@ -38,3 +38,23 @@ output "cluster_role_arn" {
   description = "ARN of the EKS cluster IAM role."
   value       = aws_iam_role.cluster.arn
 }
+
+output "oidc_provider_arn" {
+  description = "ARN of the cluster IAM OIDC identity provider."
+  value       = aws_iam_openid_connect_provider.cluster.arn
+}
+
+output "oidc_issuer" {
+  description = "URL of the cluster IAM OIDC issuer."
+  value       = aws_eks_cluster.this.identity[0].oidc[0].issuer
+}
+
+output "load_balancer_controller_role_arn" {
+  description = "IRSA role ARN for the AWS Load Balancer Controller."
+  value       = aws_iam_role.load_balancer.arn
+}
+
+output "cluster_autoscaler_role_arn" {
+  description = "IRSA role ARN for Cluster Autoscaler."
+  value       = aws_iam_role.cluster_autoscaler.arn
+}

@@ -112,3 +112,9 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "addon_names" {
+  description = "EKS managed add-ons to install."
+  type        = list(string)
+  default     = ["vpc-cni", "kube-proxy", "coredns", "aws-ebs-csi-driver", "aws-efs-csi-driver"]
+}
