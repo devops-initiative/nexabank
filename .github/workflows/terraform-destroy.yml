@@ -54,7 +54,7 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
-          role-session-name: GitHubActionsTerraformDestroy
+          role-session-name: Terraform-EKS-Destroy-${{ inputs.environment }}
 
       - name: Verify AWS Identity
         run: aws sts get-caller-identity
@@ -63,17 +63,16 @@ jobs:
         run: terraform fmt -check -recursive
 
       - name: Terraform Init
-        run: terraform init -input=false
+        run: terraform init
 
       - name: Terraform Validate
-        run: terraform validate
+        run: terraform validate 
 
       - name: Terraform Destroy Plan
-        run: terraform plan -destroy -input=false -out=destroy.tfplan
+        run: terraform plan 
 
       - name: Terraform Destroy
-        run: terraform apply -input=false -auto-approve destroy.tfplan
-
+        run: terraform destroy  --auto-approve 
   # -----------------------------------------
   # 2. Destroy ECR
   # -----------------------------------------
@@ -106,7 +105,7 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
-          role-session-name: GitHubActionsTerraformDestroy
+          role-session-name: Terraform-ECR-Destroy-${{ inputs.environment }}
 
       - name: Verify AWS Identity
         run: aws sts get-caller-identity
@@ -115,16 +114,16 @@ jobs:
         run: terraform fmt -check -recursive
 
       - name: Terraform Init
-        run: terraform init -input=false
+        run: terraform init
 
       - name: Terraform Validate
-        run: terraform validate
+        run: terraform validate 
 
       - name: Terraform Destroy Plan
-        run: terraform plan -destroy -input=false -out=destroy.tfplan
+        run: terraform plan 
 
       - name: Terraform Destroy
-        run: terraform apply -input=false -auto-approve destroy.tfplan
+        run: terraform destroy  --auto-approve 
 
   # -----------------------------------------
   # 3. Destroy VPC
@@ -158,7 +157,7 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
-          role-session-name: GitHubActionsTerraformDestroy
+          role-session-name: Terraform-VPC-Destroy-${{ inputs.environment }}
 
       - name: Verify AWS Identity
         run: aws sts get-caller-identity
@@ -167,16 +166,16 @@ jobs:
         run: terraform fmt -check -recursive
 
       - name: Terraform Init
-        run: terraform init -input=false
+        run: terraform init
 
       - name: Terraform Validate
-        run: terraform validate
+        run: terraform validate 
 
       - name: Terraform Destroy Plan
-        run: terraform plan -destroy -input=false -out=destroy.tfplan
+        run: terraform plan 
 
       - name: Terraform Destroy
-        run: terraform apply -input=false -auto-approve destroy.tfplan
+        run: terraform destroy  --auto-approve 
 
   # -----------------------------------------
   # 4. Destroy Summary
