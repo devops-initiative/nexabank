@@ -58,7 +58,7 @@ jobs:
 
       - name: Terraform Init
         working-directory: infra/environments/${{ inputs.environment }}/vpc
-        run: terraform init -input=false
+        run: terraform init 
 
       - name: Terraform Validate
         working-directory: infra/environments/${{ inputs.environment }}/vpc
@@ -66,11 +66,11 @@ jobs:
 
       - name: Terraform Plan
         working-directory: infra/environments/${{ inputs.environment }}/vpc
-        run: terraform plan -input=false -no-color -out=tfplan
+        run: terraform plan 
 
       - name: Terraform Apply
         working-directory: infra/environments/${{ inputs.environment }}/vpc
-        run: terraform apply -input=false -auto-approve tfplan
+        run: terraform apply --auto-approve 
 
 
   # --------------------------------------------------
@@ -110,19 +110,19 @@ jobs:
 
       - name: Terraform Init
         working-directory: infra/environments/${{ inputs.environment }}/ecr
-        run: terraform init -input=false
+        run: terraform init 
 
       - name: Terraform Validate
         working-directory: infra/environments/${{ inputs.environment }}/ecr
-        run: terraform validate -no-color
+        run: terraform validate 
 
       - name: Terraform Plan
         working-directory: infra/environments/${{ inputs.environment }}/ecr
-        run: terraform plan -input=false -no-color -out=tfplan
+        run: terraform plan 
 
       - name: Terraform Apply
         working-directory: infra/environments/${{ inputs.environment }}/ecr
-        run: terraform apply -input=false -auto-approve tfplan
+        run: terraform apply  --auto-approve 
 
 
   # --------------------------------------------------
@@ -164,7 +164,7 @@ jobs:
 
       - name: Terraform Init
         working-directory: infra/environments/${{ inputs.environment }}/eks
-        run: terraform init -input=false
+        run: terraform init 
 
       - name: Terraform Validate
         working-directory: infra/environments/${{ inputs.environment }}/eks
@@ -172,11 +172,11 @@ jobs:
 
       - name: Terraform Plan
         working-directory: infra/environments/${{ inputs.environment }}/eks
-        run: terraform plan -input=false -no-color -out=tfplan
+        run: terraform plan 
 
       - name: Terraform Apply
         working-directory: infra/environments/${{ inputs.environment }}/eks
-        run: terraform apply -input=false -auto-approve tfplan
+        run: terraform apply  --auto-approve 
 
   # --------------------------------------------------
   # JOB 4: DEPLOYMENT SUMMARY
