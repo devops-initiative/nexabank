@@ -1,0 +1,11 @@
+clenode_modules
+dist
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+npm-debug.log
+coverage
+Dockerfile*
+README.md

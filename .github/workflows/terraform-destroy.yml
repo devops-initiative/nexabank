@@ -1,0 +1,206 @@
+
+name: Terraform Infrastructure Destroy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Select the environment to destroy"
+        required: true
+        type: choice
+        default: dev
+        options:
+          - dev
+          - test
+          - prod
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-destroy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+
+  # -----------------------------------------
+  # 1. Destroy EKS
+  # -----------------------------------------
+  eks-destroy:
+    name: Destroy EKS - ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+
+    permissions:
+      contents: read
+      id-token: write
+
+    defaults:
+      run:
+        shell: bash
+        working-directory: infra/environments/${{ inputs.environment }}/eks
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: Terraform-EKS-Destroy-${{ inputs.environment }}
+
+      - name: Verify AWS Identity
+        run: aws sts get-caller-identity
+
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive
+
+      - name: Terraform Init
+        run: terraform init
+
+      - name: Terraform Validate
+        run: terraform validate 
+
+      - name: Terraform Destroy Plan
+        run: terraform plan 
+
+      - name: Terraform Destroy
+        run: terraform destroy  --auto-approve 
+  # -----------------------------------------
+  # 2. Destroy ECR
+  # -----------------------------------------
+  ecr-destroy:
+    name: Destroy ECR - ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    needs: eks-destroy
+    environment: ${{ inputs.environment }}
+
+    permissions:
+      contents: read
+      id-token: write
+
+    defaults:
+      run:
+        shell: bash
+        working-directory: infra/environments/${{ inputs.environment }}/ecr
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: Terraform-ECR-Destroy-${{ inputs.environment }}
+
+      - name: Verify AWS Identity
+        run: aws sts get-caller-identity
+
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive
+
+      - name: Terraform Init
+        run: terraform init
+
+      - name: Terraform Validate
+        run: terraform validate 
+
+      - name: Terraform Destroy Plan
+        run: terraform plan 
+
+      - name: Terraform Destroy
+        run: terraform destroy  --auto-approve 
+
+  # -----------------------------------------
+  # 3. Destroy VPC
+  # -----------------------------------------
+  vpc-destroy:
+    name: Destroy VPC - ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    needs: ecr-destroy
+    environment: ${{ inputs.environment }}
+
+    permissions:
+      contents: read
+      id-token: write
+
+    defaults:
+      run:
+        shell: bash
+        working-directory: infra/environments/${{ inputs.environment }}/vpc
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: Terraform-VPC-Destroy-${{ inputs.environment }}
+
+      - name: Verify AWS Identity
+        run: aws sts get-caller-identity
+
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive
+
+      - name: Terraform Init
+        run: terraform init
+
+      - name: Terraform Validate
+        run: terraform validate 
+
+      - name: Terraform Destroy Plan
+        run: terraform plan 
+
+      - name: Terraform Destroy
+        run: terraform destroy  --auto-approve 
+
+  # -----------------------------------------
+  # 4. Destroy Summary
+  # -----------------------------------------
+  destroy-summary:
+    name: Destroy Summary
+    runs-on: ubuntu-latest
+    needs:
+      - eks-destroy
+      - ecr-destroy
+      - vpc-destroy
+    if: always()
+
+    steps:
+      - name: Display Destroy Status
+        env:
+          EKS_STATUS: ${{ needs.eks-destroy.result }}
+          ECR_STATUS: ${{ needs.ecr-destroy.result }}
+          VPC_STATUS: ${{ needs.vpc-destroy.result }}
+          TARGET_ENV: ${{ inputs.environment }}
+        run: |
+          echo "=================================="
+          echo "Terraform Destroy Summary"
+          echo "Environment: ${TARGET_ENV}"
+          echo "=================================="
+          echo "EKS Destroy: ${EKS_STATUS}"
+          echo "ECR Destroy: ${ECR_STATUS}"
+          echo "VPC Destroy: ${VPC_STATUS}"
