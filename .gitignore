@@ -1,19 +1,5 @@
-<<<<<<< HEAD
-.terraform/
-*.tfstate
-*.tfstate.*
-*.tfvars
-*.tfplan
-crash.log
-=======
-.env
-node_modules
-.terraform
 .terraform/
 *.tfstate
 *.tfstate.*
 *.tfplan
 crash.log
-*.retry
-.terraform.lock
->>>>>>> origin/feature/azure-keyvault
