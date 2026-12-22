@@ -40,7 +40,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: infra/environments/${{ inputs.environment }}/vpc
+        working-directory: infrastructure/aws/environments/${{ inputs.environment }}/vpc
 
     steps:
       - name: Checkout Repository
@@ -93,7 +93,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: infra/environments/${{ inputs.environment }}/ecr
+        working-directory: infrastructure/aws/environments/${{ inputs.environment }}/ecr
 
     steps:
       - name: Checkout Repository
@@ -148,7 +148,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: infra/environments/${{ inputs.environment }}/eks
+        working-directory: infrastructure/aws/environments/${{ inputs.environment }}/eks
 
     steps:
       - name: Checkout Repository
