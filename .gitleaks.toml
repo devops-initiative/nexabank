@@ -1,0 +1,8 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Example environment files contain placeholders, not credentials"
+paths = [
+  '''(?i)(^|/)\.env\.example$''',
+]

@@ -10,4 +10,4 @@ node_modules
 crash.log
 *.retry
 .terraform.lock
-.env.example
+.env
