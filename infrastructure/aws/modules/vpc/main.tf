@@ -18,6 +18,70 @@ resource "aws_vpc" "this" {
   tags                 = merge(local.tags, { Name = var.name })
 }
 
+resource "aws_kms_key" "flow_logs" {
+  description             = "KMS key for ${var.name} VPC flow logs"
+  deletion_window_in_days = 7
+  enable_key_rotation     = true
+  tags                    = merge(local.tags, { Name = "${var.name}-flow-logs-key" })
+}
+
+resource "aws_kms_alias" "flow_logs" {
+  name          = "alias/${var.name}-flow-logs"
+  target_key_id = aws_kms_key.flow_logs.key_id
+}
+
+resource "aws_cloudwatch_log_group" "flow_logs" {
+  name              = "/aws/vpc-flow-logs/${var.name}"
+  retention_in_days = 365
+  kms_key_id        = aws_kms_key.flow_logs.arn
+  tags              = merge(local.tags, { Name = "${var.name}-flow-logs" })
+}
+
+data "aws_iam_policy_document" "flow_logs_assume_role" {
+  statement {
+    effect  = "Allow"
+    actions = ["sts:AssumeRole"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["vpc-flow-logs.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "flow_logs" {
+  name               = "${var.name}-vpc-flow-logs"
+  assume_role_policy = data.aws_iam_policy_document.flow_logs_assume_role.json
+  tags               = merge(local.tags, { Name = "${var.name}-flow-logs" })
+}
+
+data "aws_iam_policy_document" "flow_logs" {
+  statement {
+    effect = "Allow"
+    actions = [
+      "logs:CreateLogStream",
+      "logs:PutLogEvents",
+      "logs:DescribeLogStreams",
+    ]
+    resources = ["${aws_cloudwatch_log_group.flow_logs.arn}:*"]
+  }
+}
+
+resource "aws_iam_role_policy" "flow_logs" {
+  name   = "${var.name}-vpc-flow-logs"
+  role   = aws_iam_role.flow_logs.id
+  policy = data.aws_iam_policy_document.flow_logs.json
+}
+
+resource "aws_flow_log" "this" {
+  iam_role_arn    = aws_iam_role.flow_logs.arn
+  log_destination = aws_cloudwatch_log_group.flow_logs.arn
+  traffic_type    = "ALL"
+  vpc_id          = aws_vpc.this.id
+
+  tags = merge(local.tags, { Name = "${var.name}-flow-log" })
+}
+
 resource "aws_internet_gateway" "this" {
   vpc_id = aws_vpc.this.id
   tags   = merge(local.tags, { Name = "${var.name}-igw" })
@@ -29,7 +93,7 @@ resource "aws_subnet" "public" {
   vpc_id                  = aws_vpc.this.id
   availability_zone       = local.azs[count.index]
   cidr_block              = cidrsubnet(var.cidr, 8, count.index)
-  map_public_ip_on_launch = true
+  map_public_ip_on_launch = false
   tags = merge(local.tags, {
     Name                     = "${var.name}-public-${count.index + 1}"
     "kubernetes.io/role/elb" = "1"

@@ -86,13 +86,13 @@ variable "endpoint_private_access" {
 variable "endpoint_public_access" {
   description = "Whether to enable public access to the Kubernetes API."
   type        = bool
-  default     = true
+  default     = false
 }
 
 variable "public_access_cidrs" {
   description = "CIDR blocks allowed to reach the public Kubernetes API."
   type        = list(string)
-  default     = ["0.0.0.0/0"]
+  default     = ["10.0.0.0/8"]
 }
 
 variable "enabled_cluster_log_types" {

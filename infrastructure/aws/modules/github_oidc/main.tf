@@ -43,13 +43,15 @@ data "aws_iam_policy_document" "terraform_deployment" {
     actions = [
       "ec2:*", "eks:*", "ecr:*", "logs:*", "cloudtrail:*",
       "kms:*", "route53:*", "elasticloadbalancing:*",
-      "autoscaling:*", "s3:*", "secretsmanager:*",
+      "autoscaling:*", "s3:Get*", "s3:List*", "s3:PutObject",
+      "s3:CreateBucket", "s3:DeleteBucket", "s3:DeleteObject",
+      "secretsmanager:*",
       "ssm:*", "iam:Get*", "iam:List*", "iam:CreateRole",
       "iam:DeleteRole", "iam:UpdateRole", "iam:AttachRolePolicy",
       "iam:DetachRolePolicy", "iam:PutRolePolicy", "iam:DeleteRolePolicy",
       "iam:CreatePolicy", "iam:DeletePolicy", "iam:CreateOpenIDConnectProvider",
       "iam:DeleteOpenIDConnectProvider", "iam:UpdateOpenIDConnectProviderThumbprint",
-      "iam:Tag*", "iam:PassRole"
+      "iam:Tag*"
     ]
     resources = ["*"]
   }
