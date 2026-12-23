@@ -81,6 +81,11 @@ jobs:
           hide-progress: true
           version: v0.77.0
 
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+
       # TERRAFORM FORMAT CHECK
       - name: Terraform Format Check
         run: |
@@ -136,7 +141,7 @@ jobs:
         run: terraform plan 
 
       - name: Terraform Apply
-        run: terraform destroy  --auto-approve 
+        run: terraform apply --auto-approve
 
   # ==========================================
   # JOB 3: DEPLOY ECR
@@ -187,7 +192,7 @@ jobs:
         run: terraform plan 
 
       - name: Terraform Apply
-        run: terraform destroy  --auto-approve 
+        run: terraform apply --auto-approve
 
   # ==========================================
   # JOB 4: DEPLOY EKS
@@ -238,7 +243,7 @@ jobs:
         run: terraform plan 
 
       - name: Terraform Apply
-        run: terraform destroy  --auto-approve 
+        run: terraform apply --auto-approve
 
   # ==========================================
   # JOB 5: DESTROY EKS
@@ -286,7 +291,7 @@ jobs:
         run: terraform validate 
 
       - name: Terraform Destroy Plan
-        run: terraform plan 
+        run: terraform plan -destroy
 
       - name: Terraform Destroy
         run: terraform destroy  --auto-approve 
@@ -337,7 +342,7 @@ jobs:
         run: terraform validate 
 
       - name: Terraform Destroy Plan
-        run: terraform plan 
+        run: terraform plan -destroy
 
       - name: Terraform Destroy
         run: terraform destroy  --auto-approve 
@@ -388,7 +393,7 @@ jobs:
         run: terraform validate 
 
       - name: Terraform Destroy Plan
-        run: terraform plan 
+        run: terraform plan -destroy
 
       - name: Terraform Destroy
         run: terraform destroy  --auto-approve 
